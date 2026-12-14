@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Sholat - PAI Kelas X</title>
+<style>
+  :root{
+    --bg1:#e0f7fa; --bg2:#fff9c4;
+    --primary:#00897b; --primary-dark:#00695c;
+    --ok:#2e7d32; --ok-bg:#e8f5e9;
+    --no:#c62828; --no-bg:#ffebee;
+    --text:#263238; --muted:#607d8b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--text);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; min-height:100dvh;
+    display:flex; justify-content:center; padding:16px;
+  }
+  .app{width:100%;max-width:520px;display:flex;flex-direction:column}
+  header{text-align:center;margin-bottom:12px}
+  header h1{font-size:1.25rem;color:var(--primary-dark)}
+  header p{font-size:.85rem;color:var(--muted)}
+  .card{
+    background:#fff;border-radius:20px;padding:20px;
+    box-shadow:0 6px 20px rgba(0,105,92,.15);
+    flex:1; display:flex; flex-direction:column;
+  }
+  .hidden{display:none!important}
+
+  /* Start & result */
+  .center{text-align:center;margin:auto 0}
+  .emoji{font-size:3.5rem;margin-bottom:8px}
+  .center h2{color:var(--primary-dark);margin-bottom:8px}
+  .center p{line-height:1.5;color:var(--muted);margin-bottom:20px}
+  .score{font-size:3rem;font-weight:800;color:var(--primary)}
+
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{
+    background:var(--primary);color:#fff;font-size:1.05rem;font-weight:700;
+    padding:14px 24px;border-radius:14px;width:100%;
+    transition:transform .1s, background .2s;
+  }
+  .btn:active{transform:scale(.97);background:var(--primary-dark)}
+
+  /* Progress */
+  .top{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .bar{height:10px;background:#cfd8dc;border-radius:99px;overflow:hidden;margin-bottom:16px}
+  .bar div{height:100%;width:0;background:linear-gradient(90deg,#26a69a,#ffca28);transition:width .3s}
+
+  .question{font-size:1.1rem;font-weight:700;line-height:1.45;margin-bottom:14px}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    text-align:left;background:#f5fafa;border:2px solid #b2dfdb;color:var(--text);
+    padding:13px 14px;border-radius:14px;font-size:1rem;line-height:1.35;
+    display:flex;gap:10px;align-items:flex-start;
+  }
+  .opt .lbl{
+    flex:none;width:26px;height:26px;border-radius:50%;background:#b2dfdb;color:var(--primary-dark);
+    font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:center;
+  }
+  .opt:active:not(:disabled){background:#e0f2f1}
+  .opt.correct{background:var(--ok-bg);border-color:var(--ok)}
+  .opt.correct .lbl{background:var(--ok);color:#fff}
+  .opt.wrong{background:var(--no-bg);border-color:var(--no)}
+  .opt.wrong .lbl{background:var(--no);color:#fff}
+  .opt:disabled{cursor:default}
+
+  .feedback{
+    margin-top:14px;padding:12px 14px;border-radius:14px;line-height:1.5;font-size:.95rem;
+    animation:pop .25s ease;
+  }
+  .feedback.ok{background:var(--ok-bg);color:var(--ok)}
+  .feedback.no{background:var(--no-bg);color:var(--no)}
+  .feedback strong{display:block;font-size:1.05rem;margin-bottom:2px}
+  .feedback span{color:var(--text)}
+  #next{margin-top:14px}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🕌 Kuis Sholat</h1>
+    <p>Pendidikan Agama Islam • Kelas X SMA</p>
+  </header>
+
+  <main class="card">
+    <!-- Layar awal -->
+    <section id="start" class="center">
+      <div class="emoji">🌙</div>
+      <h2>Siap Uji Pemahamanmu?</h2>
+      <p>Ada 10 soal pilihan ganda tentang sholat. Pilih satu jawaban, lalu lihat benar atau salahnya beserta penjelasan singkat.</p>
+      <button class="btn" id="startBtn">Mulai Kuis</button>
+    </section>
+
+    <!-- Layar soal -->
+    <section id="quiz" class="hidden">
+      <div class="top"><span id="no">Soal 1/10</span><span id="pts">Skor: 0</span></div>
+      <div class="bar"><div id="prog"></div></div>
+      <div class="question" id="q"></div>
+      <div class="options" id="opts"></div>
+      <div id="fb"></div>
+      <button class="btn hidden" id="next">Lanjut ➜</button>
+    </section>
+
+    <!-- Layar hasil -->
+    <section id="result" class="hidden center">
+      <div class="emoji" id="rEmoji">🎉</div>
+      <h2>Kuis Selesai!</h2>
+      <div class="score" id="rScore">0</div>
+      <p id="rText"></p>
+      <button class="btn" id="again">🔄 Ulangi</button>
+    </section>
+  </main>
+</div>
+
+<script>
+const DATA = [
+  {q:"Hukum melaksanakan sholat lima waktu bagi setiap muslim yang sudah baligh dan berakal adalah …",
+   o:["Sunnah muakkad","Fardhu 'ain","Fardhu kifayah","Mubah"],a:1,
+   e:"Sholat lima waktu hukumnya fardhu 'ain, artinya wajib dikerjakan oleh setiap individu muslim yang baligh dan berakal."},
+  {q:"Sholat Subuh dikerjakan sebanyak … rakaat.",
+   o:["2","3","4","5"],a:0,
+   e:"Subuh 2 rakaat. Zuhur, Asar, dan Isya masing-masing 4 rakaat, sedangkan Magrib 3 rakaat."},
+  {q:"Sholat fardhu yang jumlahnya 3 rakaat adalah …",
+   o:["Isya","Asar","Magrib","Zuhur"],a:2,
+   e:"Sholat Magrib berjumlah 3 rakaat, dan satu-satunya sholat fardhu yang rakaatnya ganjil."},
+  {q:"Berikut ini yang termasuk syarat sah sholat adalah …",
+   o:["Membaca doa iftitah","Sujud dua kali","Menutup aurat","Membaca salam"],a:2,
+   e:"Menutup aurat adalah syarat sah sholat. Doa iftitah itu sunnah, sedangkan sujud dan salam termasuk rukun."},
+  {q:"Rukun sholat yang pertama adalah …",
+   o:["Takbiratul ihram","Niat","Membaca Al-Fatihah","Ruku'"],a:1,
+   e:"Rukun sholat diawali dengan niat di dalam hati, lalu dilanjutkan takbiratul ihram."},
+  {q:"Jika tidak ada air atau tidak boleh terkena air karena sakit, cara bersuci yang dilakukan adalah …",
+   o:["Tayamum","Istinja'","Mandi sunnah","Berwudu dengan minyak"],a:0,
+   e:"Tayamum adalah pengganti wudu atau mandi wajib dengan debu yang suci ketika air tidak ada atau tidak bisa dipakai."},
+  {q:"Menurut hadis, sholat berjamaah lebih utama daripada sholat sendirian dengan selisih … derajat.",
+   o:["10","17","27","37"],a:2,
+   e:"Rasulullah ﷺ bersabda bahwa sholat berjamaah lebih utama 27 derajat daripada sholat sendirian (HR. Bukhari dan Muslim)."},
+  {q:"Meringkas sholat yang 4 rakaat menjadi 2 rakaat ketika dalam perjalanan jauh disebut sholat …",
+   o:["Jamak","Qashar","Rawatib","Istisqa"],a:1,
+   e:"Qashar berarti meringkas sholat 4 rakaat menjadi 2 rakaat. Jamak berarti menggabungkan dua sholat dalam satu waktu."},
+  {q:"Hal berikut yang membatalkan sholat adalah …",
+   o:["Membaca surat pendek","Berbicara dengan sengaja","Menundukkan pandangan","Membaca doa qunut"],a:1,
+   e:"Berbicara dengan sengaja di luar bacaan sholat membatalkan sholat. Tiga pilihan lainnya tidak membatalkan."},
+  {q:"Sholat sunnah yang dikerjakan pada sepertiga malam terakhir, biasanya setelah bangun tidur, disebut sholat …",
+   o:["Dhuha","Tarawih","Witir","Tahajud"],a:3,
+   e:"Tahajud dikerjakan di malam hari setelah tidur, dan waktu terbaiknya sepertiga malam terakhir."}
+];
+
+const $ = id => document.getElementById(id);
+let order, idx, score, answered;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function show(id){
+  ["start","quiz","result"].forEach(s => $(s).classList.toggle("hidden", s!==id));
+}
+
+function startQuiz(){
+  order = shuffle(DATA.map((_,i)=>i));
+  idx = 0; score = 0;
+  show("quiz");
+  render();
+}
+
+function render(){
+  answered = false;
+  const item = DATA[order[idx]];
+  $("no").textContent = "Soal " + (idx+1) + "/" + DATA.length;
+  $("pts").textContent = "Skor: " + score;
+  $("prog").style.width = (idx/DATA.length*100) + "%";
+  $("q").textContent = item.q;
+  $("fb").innerHTML = "";
+  $("next").classList.add("hidden");
+  $("next").textContent = idx === DATA.length-1 ? "Lihat Hasil 🏁" : "Lanjut ➜";
+
+  const box = $("opts");
+  box.innerHTML = "";
+  const labels = ["A","B","C","D"];
+  const opts = shuffle(item.o.map((t,i)=>({t, ok:i===item.a})));
+  opts.forEach((op,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = '<span class="lbl">'+labels[i]+'</span><span></span>';
+    b.lastChild.textContent = op.t;
+    b.dataset.ok = op.ok ? "1" : "0";
+    b.addEventListener("click", () => choose(b, item));
+    box.appendChild(b);
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function choose(btn, item){
+  if(answered) return;
+  answered = true;
+  const right = btn.dataset.ok === "1";
+  if(right) score++;
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.disabled = true;
+    if(b.dataset.ok === "1") b.classList.add("correct");
+  });
+  if(!right) btn.classList.add("wrong");
+  $("pts").textContent = "Skor: " + score;
+  $("prog").style.width = ((idx+1)/DATA.length*100) + "%";
+  $("fb").innerHTML =
+    '<div class="feedback '+(right?"ok":"no")+'"><strong>'+
+    (right ? "✅ Benar!" : "❌ Salah") +
+    '</strong><span></span></div>';
+  $("fb").querySelector("span").textContent = item.e;
+  $("next").classList.remove("hidden");
+  $("next").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function next(){
+  idx++;
+  if(idx >= DATA.length) finish(); else render();
+}
+
+function finish(){
+  const total = DATA.length;
+  $("rScore").textContent = score + " / " + total;
+  let emoji, msg;
+  if(score === total){ emoji="🏆"; msg="Luar biasa! Semua jawabanmu benar. Pertahankan dan amalkan ilmunya."; }
+  else if(score >= 8){ emoji="🎉"; msg="Bagus sekali! Pemahamanmu tentang sholat sudah sangat baik."; }
+  else if(score >= 6){ emoji="👍"; msg="Cukup baik. Pelajari lagi bagian yang masih salah, ya."; }
+  else { emoji="📖"; msg="Jangan menyerah! Baca lagi materi sholat, lalu coba ulangi kuisnya."; }
+  $("rEmoji").textContent = emoji;
+  $("rText").textContent = msg;
+  show("result");
+}
+
+$("startBtn").addEventListener("click", startQuiz);
+$("next").addEventListener("click", next);
+$("again").addEventListener("click", startQuiz);
+</script>
+</body>
+</html>
